@@ -21,3 +21,4 @@ void VariablesTests::substitutesVariables() {
 }
 
 QTEST_MAIN(VariablesTests)
+#include "variables_tests.moc"

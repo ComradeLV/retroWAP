@@ -38,3 +38,4 @@ void ParserTests::parsesCardsAndActions() {
 }
 
 QTEST_MAIN(ParserTests)
+#include "parser_tests.moc"
