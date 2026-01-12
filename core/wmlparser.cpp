@@ -8,10 +8,24 @@ static QString attrValue(const QXmlStreamAttributes &attrs, const QString &name)
   return attrs.hasAttribute(name) ? attrs.value(name).toString() : QString();
 }
 
+static QByteArray sanitizedPayload(const QByteArray &data, QVector<WmlParseWarning> *warnings) {
+  QByteArray payload = data;
+  const QByteArray marker("<wml");
+  int index = payload.indexOf(marker);
+  if (index > 0) {
+    payload = payload.mid(index);
+    if (warnings) {
+      warnings->append({QStringLiteral("Trimmed content before <wml> root element for tolerant parsing.")});
+    }
+  }
+  return payload;
+}
+
 WmlDeck WmlParser::parse(const QByteArray &data, const QUrl &baseUrl, QVector<WmlParseWarning> *warnings) {
   WmlDeck deck;
   deck.url = baseUrl;
-  QXmlStreamReader reader(data);
+  QByteArray payload = sanitizedPayload(data, warnings);
+  QXmlStreamReader reader(payload);
 
   while (!reader.atEnd()) {
     reader.readNext();
