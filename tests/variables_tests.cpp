@@ -1,15 +1,9 @@
 #include "../core/wmlvariables.h"
+#include "variables_tests.h"
 
 #include <QtTest>
 
 using namespace retroWap;
-
-class VariablesTests : public QObject {
-  Q_OBJECT
-
-private slots:
-  void substitutesVariables();
-};
 
 void VariablesTests::substitutesVariables() {
   WmlVariables vars;
@@ -19,6 +13,3 @@ void VariablesTests::substitutesVariables() {
   QString result = vars.substitute("Hello $(name) v$(version)");
   QCOMPARE(result, QStringLiteral("Hello retro v1.0"));
 }
-
-QTEST_MAIN(VariablesTests)
-#include "variables_tests.moc"

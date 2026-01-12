@@ -1,15 +1,9 @@
 #include "../core/wmlparser.h"
+#include "parser_tests.h"
 
 #include <QtTest>
 
 using namespace retroWap;
-
-class ParserTests : public QObject {
-  Q_OBJECT
-
-private slots:
-  void parsesCardsAndActions();
-};
 
 void ParserTests::parsesCardsAndActions() {
   QByteArray data = R"(
@@ -36,6 +30,3 @@ void ParserTests::parsesCardsAndActions() {
   QCOMPARE(card.actions.first().go.method, QStringLiteral("post"));
   QCOMPARE(card.actions.first().go.postFields.value("q"), QStringLiteral("hello"));
 }
-
-QTEST_MAIN(ParserTests)
-#include "parser_tests.moc"
