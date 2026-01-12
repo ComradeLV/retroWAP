@@ -10,8 +10,9 @@ static QString attrValue(const QXmlStreamAttributes &attrs, const QString &name)
 
 static QByteArray sanitizedPayload(const QByteArray &data, QVector<WmlParseWarning> *warnings) {
   QByteArray payload = data;
+  QByteArray lower = payload.toLower();
   const QByteArray marker("<wml");
-  int index = payload.indexOf(marker);
+  int index = lower.indexOf(marker);
   if (index > 0) {
     payload = payload.mid(index);
     if (warnings) {
