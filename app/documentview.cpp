@@ -7,7 +7,10 @@
 #include <QLineEdit>
 #include <QIntValidator>
 #include <QListWidget>
+#include <QMetaObject>
 #include <QScrollBar>
+#include <QEvent>
+#include <QShowEvent>
 #include <QTextEdit>
 #include <QVBoxLayout>
 
@@ -54,6 +57,8 @@ void DocumentView::renderCard(const WmlDeck &deck, const WmlCard &card, const Wm
 
   rebuildLayout();
   scrollToTop();
+  viewport()->updateGeometry();
+  QMetaObject::invokeMethod(this, "rebuildLayout", Qt::QueuedConnection);
 }
 
 QMap<QString, QStringList> DocumentView::formValues() const {
@@ -96,6 +101,18 @@ void DocumentView::scrollContentsBy(int dx, int dy) {
   m_container->move(-horizontalScrollBar()->value(), -verticalScrollBar()->value());
 }
 
+void DocumentView::showEvent(QShowEvent *event) {
+  QAbstractScrollArea::showEvent(event);
+  rebuildLayout();
+}
+
+bool DocumentView::event(QEvent *event) {
+  if (event->type() == QEvent::LayoutRequest) {
+    rebuildLayout();
+  }
+  return QAbstractScrollArea::event(event);
+}
+
 void DocumentView::rebuildLayout() {
   m_container->setFixedWidth(viewport()->width());
   m_container->adjustSize();
@@ -124,7 +141,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     GoSpec go;
     for (const auto &child : node.children) {
       if (child.tag.toLower() == QLatin1String("go")) {
-        LinkLabel *link = new LinkLabel(QStringLiteral("<u>%1</u>").arg(textFromNode(node, variables)));
+        LinkLabel *link = new LinkLabel(QStringLiteral("<u>%1</u>").arg(nodeToHtml(node, variables)));
         GoSpec go = goFromNode(child, variables);
         link->setTextFormat(Qt::RichText);
         connect(link, &LinkLabel::activated, this, [this, href, go]() {
@@ -137,9 +154,9 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
       }
     }
 
-    QString text = textFromNode(node, variables);
+    QString text = nodeToHtml(node, variables);
     if (text.isEmpty()) {
-      text = href;
+      text = href.toHtmlEscaped();
     }
     LinkLabel *link = new LinkLabel(QStringLiteral("<u>%1</u>").arg(text));
     link->setTextFormat(Qt::RichText);

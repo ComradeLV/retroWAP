@@ -33,6 +33,8 @@ signals:
 protected:
   void resizeEvent(QResizeEvent *event) override;
   void scrollContentsBy(int dx, int dy) override;
+  void showEvent(QShowEvent *event) override;
+  bool event(QEvent *event) override;
 
 private:
   void rebuildLayout();
