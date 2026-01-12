@@ -104,10 +104,6 @@ WmlNode WmlParser::parseNode(QXmlStreamReader &reader, QVector<WmlParseWarning> 
     node.attributes.insert(attr.name().toString(), attr.value().toString());
   }
 
-  if (reader.isEmptyElement()) {
-    return node;
-  }
-
   while (!reader.atEnd()) {
     reader.readNext();
     if (reader.isStartElement()) {
