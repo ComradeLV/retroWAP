@@ -1,0 +1,16 @@
+#include "linklabel.h"
+
+namespace retroWap {
+
+LinkLabel::LinkLabel(const QString &text, QWidget *parent) : QLabel(text, parent) {
+  setCursor(Qt::PointingHandCursor);
+}
+
+void LinkLabel::mouseReleaseEvent(QMouseEvent *event) {
+  if (event->button() == Qt::LeftButton) {
+    emit activated();
+  }
+  QLabel::mouseReleaseEvent(event);
+}
+
+} // namespace retroWap

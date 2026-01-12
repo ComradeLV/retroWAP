@@ -1,0 +1,350 @@
+#include "documentview.h"
+
+#include <QComboBox>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QIntValidator>
+#include <QListWidget>
+#include <QScrollBar>
+#include <QTextEdit>
+#include <QVBoxLayout>
+
+namespace retroWap {
+
+DocumentView::DocumentView(QWidget *parent) : QAbstractScrollArea(parent) {
+  m_container = new QWidget(viewport());
+  m_layout = new QVBoxLayout(m_container);
+  m_layout->setAlignment(Qt::AlignTop);
+  m_layout->setSpacing(8);
+  m_layout->setContentsMargins(8, 8, 8, 8);
+  m_container->setLayout(m_layout);
+  setViewportMargins(0, 0, 0, 0);
+}
+
+void DocumentView::clear() {
+  while (QLayoutItem *item = m_layout->takeAt(0)) {
+    if (QWidget *widget = item->widget()) {
+      widget->deleteLater();
+    }
+    delete item;
+  }
+  m_formEntries.clear();
+}
+
+void DocumentView::renderCard(const WmlDeck &deck, const WmlCard &card, const WmlVariables &variables) {
+  clear();
+
+  if (!deck.templateNodes.isEmpty()) {
+    for (const auto &node : deck.templateNodes) {
+      QWidget *block = createBlock(node, variables);
+      if (block) {
+        m_layout->addWidget(block);
+      }
+    }
+  }
+
+  for (const auto &node : card.nodes) {
+    QWidget *block = createBlock(node, variables);
+    if (block) {
+      m_layout->addWidget(block);
+    }
+  }
+
+  rebuildLayout();
+  scrollToTop();
+}
+
+QMap<QString, QStringList> DocumentView::formValues() const {
+  QMap<QString, QStringList> values;
+  for (auto it = m_formEntries.cbegin(); it != m_formEntries.cend(); ++it) {
+    QWidget *widget = it.value().widget;
+    if (!widget) {
+      continue;
+    }
+
+    if (auto lineEdit = qobject_cast<QLineEdit *>(widget)) {
+      values[it.key()].append(lineEdit->text());
+    } else if (auto combo = qobject_cast<QComboBox *>(widget)) {
+      values[it.key()].append(combo->currentData().toString());
+    } else if (auto textEdit = qobject_cast<QTextEdit *>(widget)) {
+      values[it.key()].append(textEdit->toPlainText());
+    } else if (auto list = qobject_cast<QListWidget *>(widget)) {
+      QStringList selections;
+      for (int row = 0; row < list->count(); ++row) {
+        if (list->item(row)->isSelected()) {
+          selections.append(list->item(row)->data(Qt::UserRole).toString());
+        }
+      }
+      if (selections.isEmpty() && list->currentItem()) {
+        selections.append(list->currentItem()->data(Qt::UserRole).toString());
+      }
+      values[it.key()] = selections;
+    }
+  }
+  return values;
+}
+
+void DocumentView::resizeEvent(QResizeEvent *event) {
+  QAbstractScrollArea::resizeEvent(event);
+  rebuildLayout();
+}
+
+void DocumentView::scrollContentsBy(int dx, int dy) {
+  QAbstractScrollArea::scrollContentsBy(dx, dy);
+  m_container->move(-horizontalScrollBar()->value(), -verticalScrollBar()->value());
+}
+
+void DocumentView::rebuildLayout() {
+  m_container->setFixedWidth(viewport()->width());
+  m_container->adjustSize();
+  verticalScrollBar()->setRange(0, qMax(0, m_container->height() - viewport()->height()));
+}
+
+QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &variables) {
+  const QString tag = node.tag.toLower();
+  if (tag == QLatin1String("p") || tag == QLatin1String("br")) {
+    QLabel *label = new QLabel(nodeToHtml(node, variables));
+    label->setWordWrap(true);
+    label->setTextFormat(Qt::RichText);
+    return label;
+  }
+
+  if (tag == QLatin1String("pre")) {
+    QTextEdit *pre = new QTextEdit;
+    pre->setReadOnly(true);
+    pre->setPlainText(textFromNode(node, variables));
+    pre->setFixedHeight(80);
+    return pre;
+  }
+
+  if (tag == QLatin1String("a") || tag == QLatin1String("anchor")) {
+    QString href = node.attributes.value(QStringLiteral("href"));
+    GoSpec go;
+    for (const auto &child : node.children) {
+      if (child.tag.toLower() == QLatin1String("go")) {
+        LinkLabel *link = new LinkLabel(QStringLiteral("<u>%1</u>").arg(textFromNode(node, variables)));
+        GoSpec go = goFromNode(child, variables);
+        link->setTextFormat(Qt::RichText);
+        connect(link, &LinkLabel::activated, this, [this, href, go]() {
+          LinkTarget target;
+          target.href = href;
+          target.go = go;
+          emit linkActivated(target);
+        });
+        return link;
+      }
+    }
+
+    QString text = textFromNode(node, variables);
+    if (text.isEmpty()) {
+      text = href;
+    }
+    LinkLabel *link = new LinkLabel(QStringLiteral("<u>%1</u>").arg(text));
+    link->setTextFormat(Qt::RichText);
+    connect(link, &LinkLabel::activated, this, [this, href, go]() {
+      LinkTarget target;
+      target.href = href;
+      target.go = go;
+      emit linkActivated(target);
+    });
+    return link;
+  }
+
+  if (tag == QLatin1String("input")) {
+    QString name = node.attributes.value(QStringLiteral("name"));
+    QString type = node.attributes.value(QStringLiteral("type"));
+    QString value = variables.substitute(node.attributes.value(QStringLiteral("value")));
+    QLineEdit *edit = new QLineEdit(value);
+    if (type == QLatin1String("password")) {
+      edit->setEchoMode(QLineEdit::Password);
+    } else if (type == QLatin1String("numeric")) {
+      edit->setValidator(new QIntValidator(edit));
+    }
+    addFormWidget(name, edit, false);
+    return edit;
+  }
+
+  if (tag == QLatin1String("select")) {
+    QString name = node.attributes.value(QStringLiteral("name"));
+    bool multiple = node.attributes.value(QStringLiteral("multiple")) == QLatin1String("true");
+    if (multiple) {
+      QListWidget *list = new QListWidget;
+      list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+      for (const auto &child : node.children) {
+        if (child.tag.toLower() == QLatin1String("option")) {
+          QListWidgetItem *item = new QListWidgetItem(textFromNode(child, variables));
+          item->setData(Qt::UserRole, variables.substitute(child.attributes.value(QStringLiteral("value"))));
+          if (child.attributes.contains(QStringLiteral("selected"))) {
+            item->setSelected(true);
+          }
+          list->addItem(item);
+        }
+      }
+      addFormWidget(name, list, true);
+      return list;
+    }
+
+    QComboBox *combo = new QComboBox;
+    for (const auto &child : node.children) {
+      if (child.tag.toLower() == QLatin1String("option")) {
+        QString value = variables.substitute(child.attributes.value(QStringLiteral("value")));
+        combo->addItem(textFromNode(child, variables), value);
+      }
+    }
+    addFormWidget(name, combo, false);
+    return combo;
+  }
+
+  if (tag == QLatin1String("textarea")) {
+    QString name = node.attributes.value(QStringLiteral("name"));
+    QTextEdit *text = new QTextEdit;
+    text->setPlainText(textFromNode(node, variables));
+    text->setFixedHeight(100);
+    addFormWidget(name, text, false);
+    return text;
+  }
+
+  if (tag == QLatin1String("img")) {
+    QLabel *img = new QLabel;
+    img->setText(QStringLiteral("[Image: %1]").arg(node.attributes.value(QStringLiteral("alt"))));
+    img->setStyleSheet("color: gray");
+    return img;
+  }
+
+  if (tag == QLatin1String("ul") || tag == QLatin1String("ol")) {
+    QWidget *listWidget = new QWidget;
+    QVBoxLayout *listLayout = new QVBoxLayout(listWidget);
+    listLayout->setContentsMargins(12, 4, 4, 4);
+    int index = 1;
+    for (const auto &child : node.children) {
+      if (child.tag.toLower() == QLatin1String("li")) {
+        QString prefix = tag == QLatin1String("ol") ? QStringLiteral("%1.").arg(index++) : QStringLiteral("•");
+        QLabel *item = new QLabel(QStringLiteral("%1 %2").arg(prefix, textFromNode(child, variables)));
+        item->setWordWrap(true);
+        listLayout->addWidget(item);
+      }
+    }
+    return listWidget;
+  }
+
+  if (tag == QLatin1String("table")) {
+    QWidget *tableWidget = new QWidget;
+    QGridLayout *grid = new QGridLayout(tableWidget);
+    int row = 0;
+    for (const auto &tr : node.children) {
+      if (tr.tag.toLower() != QLatin1String("tr")) {
+        continue;
+      }
+      int col = 0;
+      for (const auto &td : tr.children) {
+        if (td.tag.toLower() != QLatin1String("td")) {
+          continue;
+        }
+        QLabel *cell = new QLabel(textFromNode(td, variables));
+        cell->setWordWrap(true);
+        grid->addWidget(cell, row, col++);
+      }
+      row++;
+    }
+    return tableWidget;
+  }
+
+  if (tag == QLatin1String("setvar")) {
+    QString name = node.attributes.value(QStringLiteral("name"));
+    QString value = variables.substitute(node.attributes.value(QStringLiteral("value")));
+    emit setVarRequested(name, value);
+    return nullptr;
+  }
+
+  if (tag == QLatin1String("fieldset") || tag == QLatin1String("label")) {
+    QLabel *label = new QLabel(textFromNode(node, variables));
+    label->setWordWrap(true);
+    return label;
+  }
+
+  if (!node.text.isEmpty() || !node.children.isEmpty()) {
+    QLabel *label = new QLabel(nodeToHtml(node, variables));
+    label->setWordWrap(true);
+    label->setTextFormat(Qt::RichText);
+    return label;
+  }
+
+  return nullptr;
+}
+
+GoSpec DocumentView::goFromNode(const WmlNode &node, const WmlVariables &variables) const {
+  GoSpec go;
+  go.href = variables.substitute(node.attributes.value(QStringLiteral("href")));
+  go.method = node.attributes.value(QStringLiteral("method"));
+  if (go.method.isEmpty()) {
+    go.method = QStringLiteral("get");
+  }
+  for (const auto &child : node.children) {
+    if (child.tag.toLower() == QLatin1String("postfield")) {
+      QString name = child.attributes.value(QStringLiteral("name"));
+      QString value = variables.substitute(child.attributes.value(QStringLiteral("value")));
+      if (!name.isEmpty()) {
+        go.postFields.insert(name, value);
+      }
+    }
+  }
+  return go;
+}
+
+QString DocumentView::nodeToHtml(const WmlNode &node, const WmlVariables &variables) const {
+  return inlineHtmlFromNode(node, variables);
+}
+
+QString DocumentView::textFromNode(const WmlNode &node, const WmlVariables &variables) const {
+  QString text = variables.substitute(node.text);
+  for (const auto &child : node.children) {
+    text.append(variables.substitute(child.text));
+  }
+  return text.trimmed();
+}
+
+QString DocumentView::inlineHtmlFromNode(const WmlNode &node, const WmlVariables &variables) const {
+  QString tag = node.tag.toLower();
+  QString content = variables.substitute(node.text);
+  for (const auto &child : node.children) {
+    content.append(inlineHtmlFromNode(child, variables));
+  }
+
+  if (tag == QLatin1String("b") || tag == QLatin1String("strong")) {
+    return QStringLiteral("<b>%1</b>").arg(content);
+  }
+  if (tag == QLatin1String("i") || tag == QLatin1String("em")) {
+    return QStringLiteral("<i>%1</i>").arg(content);
+  }
+  if (tag == QLatin1String("u")) {
+    return QStringLiteral("<u>%1</u>").arg(content);
+  }
+  if (tag == QLatin1String("big")) {
+    return QStringLiteral("<span style=\"font-size:14pt;\">%1</span>").arg(content);
+  }
+  if (tag == QLatin1String("small")) {
+    return QStringLiteral("<span style=\"font-size:8pt;\">%1</span>").arg(content);
+  }
+  if (tag == QLatin1String("br")) {
+    return QStringLiteral("<br/>");
+  }
+  return content;
+}
+
+void DocumentView::addFormWidget(const QString &name, QWidget *widget, bool multiple) {
+  if (name.isEmpty()) {
+    return;
+  }
+  FormEntry entry;
+  entry.widget = widget;
+  entry.multiple = multiple;
+  m_formEntries.insert(name, entry);
+}
+
+void DocumentView::scrollToTop() {
+  verticalScrollBar()->setValue(0);
+}
+
+} // namespace retroWap
