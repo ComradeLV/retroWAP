@@ -3,6 +3,7 @@
 #include <QComboBox>
 #include <QFormLayout>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QIntValidator>
@@ -122,10 +123,58 @@ void DocumentView::rebuildLayout() {
 QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &variables) {
   const QString tag = node.tag.toLower();
   if (tag == QLatin1String("p") || tag == QLatin1String("br")) {
-    QLabel *label = new QLabel(nodeToHtml(node, variables));
-    label->setWordWrap(true);
-    label->setTextFormat(Qt::RichText);
-    return label;
+    bool hasInlineControls = false;
+    for (const auto &child : node.children) {
+      QString childTag = child.tag.toLower();
+      if (childTag == QLatin1String("input") || childTag == QLatin1String("select") || childTag == QLatin1String("textarea")) {
+        hasInlineControls = true;
+        break;
+      }
+    }
+
+    if (!hasInlineControls) {
+      QLabel *label = new QLabel(nodeToHtml(node, variables));
+      label->setWordWrap(true);
+      label->setTextFormat(Qt::RichText);
+      return label;
+    }
+
+    QWidget *paragraphWidget = new QWidget;
+    QVBoxLayout *rows = new QVBoxLayout(paragraphWidget);
+    rows->setContentsMargins(0, 0, 0, 0);
+    rows->setSpacing(4);
+
+    auto makeRow = [&rows]() {
+      QWidget *rowWidget = new QWidget;
+      QHBoxLayout *rowLayout = new QHBoxLayout(rowWidget);
+      rowLayout->setContentsMargins(0, 0, 0, 0);
+      rowLayout->setSpacing(6);
+      rowLayout->setAlignment(Qt::AlignLeft);
+      rows->addWidget(rowWidget);
+      return rowLayout;
+    };
+
+    QHBoxLayout *row = makeRow();
+    const QString leadingText = variables.evaluate(node.text).trimmed();
+    if (!leadingText.isEmpty()) {
+      QLabel *label = new QLabel(leadingText);
+      label->setWordWrap(true);
+      row->addWidget(label);
+    }
+
+    for (const auto &child : node.children) {
+      bool lineBreak = false;
+      QWidget *widget = createInlineWidget(child, variables, &lineBreak);
+      if (lineBreak) {
+        row = makeRow();
+        continue;
+      }
+      if (widget) {
+        row->addWidget(widget);
+      }
+    }
+
+    return paragraphWidget;
   }
 
   if (tag == QLatin1String("pre")) {
@@ -285,6 +334,33 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     QLabel *label = new QLabel(nodeToHtml(node, variables));
     label->setWordWrap(true);
     label->setTextFormat(Qt::RichText);
+    return label;
+  }
+
+  return nullptr;
+}
+
+QWidget *DocumentView::createInlineWidget(const WmlNode &node, const WmlVariables &variables, bool *lineBreak) {
+  const QString tag = node.tag.toLower();
+  if (lineBreak) {
+    *lineBreak = false;
+  }
+
+  if (tag == QLatin1String("br")) {
+    if (lineBreak) {
+      *lineBreak = true;
+    }
+    return nullptr;
+  }
+
+  if (tag == QLatin1String("input") || tag == QLatin1String("select") || tag == QLatin1String("textarea")) {
+    return createBlock(node, variables);
+  }
+
+  if (!node.text.isEmpty() || !node.children.isEmpty()) {
+    QLabel *label = new QLabel(nodeToHtml(node, variables));
+    label->setTextFormat(Qt::RichText);
+    label->setWordWrap(true);
     return label;
   }
 

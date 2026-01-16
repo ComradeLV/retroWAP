@@ -39,6 +39,7 @@ protected:
 private:
   void rebuildLayout();
   QWidget *createBlock(const WmlNode &node, const WmlVariables &variables);
+  QWidget *createInlineWidget(const WmlNode &node, const WmlVariables &variables, bool *lineBreak);
   GoSpec goFromNode(const WmlNode &node, const WmlVariables &variables) const;
   QString nodeToHtml(const WmlNode &node, const WmlVariables &variables) const;
   QString textFromNode(const WmlNode &node, const WmlVariables &variables) const;
