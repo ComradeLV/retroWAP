@@ -4,6 +4,9 @@ namespace retroWap {
 
 LinkLabel::LinkLabel(const QString &text, QWidget *parent) : QLabel(text, parent) {
   setCursor(Qt::PointingHandCursor);
+  setTextFormat(Qt::RichText);
+  setTextInteractionFlags(Qt::TextBrowserInteraction);
+  setStyleSheet(QStringLiteral("color: palette(Link);"));
 }
 
 void LinkLabel::mouseReleaseEvent(QMouseEvent *event) {

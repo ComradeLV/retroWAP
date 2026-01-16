@@ -155,13 +155,6 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     };
 
     QHBoxLayout *row = makeRow();
-    const QString leadingText = variables.evaluate(node.text).trimmed();
-    if (!leadingText.isEmpty()) {
-      QLabel *label = new QLabel(leadingText);
-      label->setWordWrap(true);
-      row->addWidget(label);
-    }
-
     for (const auto &child : node.children) {
       bool lineBreak = false;
       QWidget *widget = createInlineWidget(child, variables, &lineBreak);
@@ -268,6 +261,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     QTextEdit *text = new QTextEdit;
     text->setPlainText(textFromNode(node, variables));
     text->setFixedHeight(100);
+    text->setStyleSheet(QStringLiteral("QTextEdit { background-color: palette(Base); border: 1px solid palette(Mid); }"));
     addFormWidget(name, text, false);
     return text;
   }
@@ -357,6 +351,20 @@ QWidget *DocumentView::createInlineWidget(const WmlNode &node, const WmlVariable
     return createBlock(node, variables);
   }
 
+  if (tag == QLatin1String("a") || tag == QLatin1String("anchor")) {
+    return createBlock(node, variables);
+  }
+
+  if (tag == QLatin1String("#text")) {
+    QString text = variables.evaluate(node.text);
+    if (text.trimmed().isEmpty()) {
+      return nullptr;
+    }
+    QLabel *label = new QLabel(text);
+    label->setWordWrap(true);
+    return label;
+  }
+
   if (!node.text.isEmpty() || !node.children.isEmpty()) {
     QLabel *label = new QLabel(nodeToHtml(node, variables));
     label->setTextFormat(Qt::RichText);
@@ -391,16 +399,29 @@ QString DocumentView::nodeToHtml(const WmlNode &node, const WmlVariables &variab
 }
 
 QString DocumentView::textFromNode(const WmlNode &node, const WmlVariables &variables) const {
-  QString text = variables.substitute(node.text);
+  if (node.tag == QLatin1String("#text")) {
+    return variables.evaluate(node.text);
+  }
+
+  QString text;
+  if (!node.text.isEmpty() && node.children.isEmpty()) {
+    text = variables.evaluate(node.text);
+  }
   for (const auto &child : node.children) {
-    text.append(variables.substitute(child.text));
+    text.append(textFromNode(child, variables));
   }
   return text.trimmed();
 }
 
 QString DocumentView::inlineHtmlFromNode(const WmlNode &node, const WmlVariables &variables) const {
+  if (node.tag == QLatin1String("#text")) {
+    return variables.evaluate(node.text).toHtmlEscaped();
+  }
   QString tag = node.tag.toLower();
-  QString content = variables.substitute(node.text);
+  QString content;
+  if (!node.text.isEmpty() && node.children.isEmpty()) {
+    content = variables.evaluate(node.text);
+  }
   for (const auto &child : node.children) {
     content.append(inlineHtmlFromNode(child, variables));
   }

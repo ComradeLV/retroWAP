@@ -124,7 +124,10 @@ WmlNode WmlParser::parseNode(QXmlStreamReader &reader, QVector<WmlParseWarning> 
     if (reader.isStartElement()) {
       node.children.append(parseNode(reader, warnings));
     } else if (reader.isCharacters() && !reader.isWhitespace()) {
-      node.text.append(reader.text().toString());
+      WmlNode textNode;
+      textNode.tag = QStringLiteral("#text");
+      textNode.text = reader.text().toString();
+      node.children.append(textNode);
     } else if (reader.isEndElement() && reader.name() == node.tag) {
       break;
     }
