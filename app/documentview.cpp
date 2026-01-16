@@ -4,6 +4,7 @@
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QFrame>
 #include <QLabel>
 #include <QLineEdit>
 #include <QIntValidator>
@@ -126,7 +127,9 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     bool hasInlineControls = false;
     for (const auto &child : node.children) {
       QString childTag = child.tag.toLower();
-      if (childTag == QLatin1String("input") || childTag == QLatin1String("select") || childTag == QLatin1String("textarea")) {
+      if (childTag == QLatin1String("input") || childTag == QLatin1String("select")
+          || childTag == QLatin1String("textarea") || childTag == QLatin1String("a")
+          || childTag == QLatin1String("anchor")) {
         hasInlineControls = true;
         break;
       }
@@ -149,7 +152,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
       QHBoxLayout *rowLayout = new QHBoxLayout(rowWidget);
       rowLayout->setContentsMargins(0, 0, 0, 0);
       rowLayout->setSpacing(6);
-      rowLayout->setAlignment(Qt::AlignLeft);
+      rowLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
       rows->addWidget(rowWidget);
       return rowLayout;
     };
@@ -163,7 +166,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
         continue;
       }
       if (widget) {
-        row->addWidget(widget);
+        row->addWidget(widget, 0, Qt::AlignTop);
       }
     }
 
@@ -216,6 +219,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     QString type = node.attributes.value(QStringLiteral("type"));
     QString value = variables.evaluate(node.attributes.value(QStringLiteral("value")));
     QLineEdit *edit = new QLineEdit(value);
+    edit->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     if (type == QLatin1String("password")) {
       edit->setEchoMode(QLineEdit::Password);
     } else if (type == QLatin1String("numeric")) {
@@ -231,6 +235,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     if (multiple) {
       QListWidget *list = new QListWidget;
       list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+      list->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
       for (const auto &child : node.children) {
         if (child.tag.toLower() == QLatin1String("option")) {
           QListWidgetItem *item = new QListWidgetItem(textFromNode(child, variables));
@@ -246,6 +251,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     }
 
     QComboBox *combo = new QComboBox;
+    combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     for (const auto &child : node.children) {
       if (child.tag.toLower() == QLatin1String("option")) {
         QString value = variables.evaluate(child.attributes.value(QStringLiteral("value")));
@@ -261,7 +267,8 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     QTextEdit *text = new QTextEdit;
     text->setPlainText(textFromNode(node, variables));
     text->setFixedHeight(100);
-    text->setStyleSheet(QStringLiteral("QTextEdit { background-color: palette(Base); border: 1px solid palette(Mid); }"));
+    text->setFrameStyle(QFrame::StyledPanel | QFrame::Sunken);
+    text->setAutoFillBackground(true);
     addFormWidget(name, text, false);
     return text;
   }
