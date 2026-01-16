@@ -153,6 +153,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
       rowLayout->setContentsMargins(0, 0, 0, 0);
       rowLayout->setSpacing(6);
       rowLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+      rowLayout->addStretch(1);
       rows->addWidget(rowWidget);
       return rowLayout;
     };
@@ -166,7 +167,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
         continue;
       }
       if (widget) {
-        row->addWidget(widget, 0, Qt::AlignTop);
+        row->insertWidget(row->count() - 1, widget, 0, Qt::AlignTop);
       }
     }
 
@@ -236,6 +237,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
       QListWidget *list = new QListWidget;
       list->setSelectionMode(QAbstractItemView::ExtendedSelection);
       list->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+      list->setMaximumHeight(110);
       for (const auto &child : node.children) {
         if (child.tag.toLower() == QLatin1String("option")) {
           QListWidgetItem *item = new QListWidgetItem(textFromNode(child, variables));
@@ -251,7 +253,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     }
 
     QComboBox *combo = new QComboBox;
-    combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    combo->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     for (const auto &child : node.children) {
       if (child.tag.toLower() == QLatin1String("option")) {
         QString value = variables.evaluate(child.attributes.value(QStringLiteral("value")));
