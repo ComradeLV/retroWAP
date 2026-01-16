@@ -39,14 +39,15 @@ void Navigator::executeGo(const GoSpec &go, const QMap<QString, QStringList> &fo
   if (go.href.isEmpty()) {
     return;
   }
-  if (go.href.startsWith('#')) {
-    goToCard(go.href.mid(1));
+  QString resolvedHref = m_variables.evaluateUri(go.href);
+  if (resolvedHref.startsWith('#')) {
+    goToCard(resolvedHref.mid(1));
     return;
   }
-  QUrl url = m_deck.url.resolved(QUrl(go.href));
+  QUrl url = m_deck.url.resolved(QUrl(resolvedHref));
   QUrlQuery query;
   for (auto it = go.postFields.cbegin(); it != go.postFields.cend(); ++it) {
-    query.addQueryItem(it.key(), it.value());
+    query.addQueryItem(it.key(), m_variables.evaluate(it.value()));
   }
   for (auto it = formValues.cbegin(); it != formValues.cend(); ++it) {
     for (const auto &value : it.value()) {

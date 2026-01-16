@@ -12,4 +12,16 @@ void VariablesTests::substitutesVariables() {
 
   QString result = vars.substitute("Hello $(name) v$(version)");
   QCOMPARE(result, QStringLiteral("Hello retro v1.0"));
+
+  QString escaped = vars.evaluateUri("https://example.com?q=$(name)");
+  QCOMPARE(escaped, QStringLiteral("https://example.com?q=retro"));
+
+  vars.set("raw", "a b");
+  QString encoded = vars.evaluateUri("q=$raw");
+  QCOMPARE(encoded, QStringLiteral("q=a%20b"));
+  QString decoded = vars.evaluate("$(raw:unesc)");
+  QCOMPARE(decoded, QStringLiteral("a b"));
+
+  QString literal = vars.evaluate("Price $$5");
+  QCOMPARE(literal, QStringLiteral("Price $5"));
 }

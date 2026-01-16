@@ -137,7 +137,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
   }
 
   if (tag == QLatin1String("a") || tag == QLatin1String("anchor")) {
-    QString href = node.attributes.value(QStringLiteral("href"));
+    QString href = variables.evaluateUri(node.attributes.value(QStringLiteral("href")));
     GoSpec go;
     for (const auto &child : node.children) {
       if (child.tag.toLower() == QLatin1String("go")) {
@@ -172,7 +172,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
   if (tag == QLatin1String("input")) {
     QString name = node.attributes.value(QStringLiteral("name"));
     QString type = node.attributes.value(QStringLiteral("type"));
-    QString value = variables.substitute(node.attributes.value(QStringLiteral("value")));
+    QString value = variables.evaluate(node.attributes.value(QStringLiteral("value")));
     QLineEdit *edit = new QLineEdit(value);
     if (type == QLatin1String("password")) {
       edit->setEchoMode(QLineEdit::Password);
@@ -192,7 +192,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
       for (const auto &child : node.children) {
         if (child.tag.toLower() == QLatin1String("option")) {
           QListWidgetItem *item = new QListWidgetItem(textFromNode(child, variables));
-          item->setData(Qt::UserRole, variables.substitute(child.attributes.value(QStringLiteral("value"))));
+          item->setData(Qt::UserRole, variables.evaluate(child.attributes.value(QStringLiteral("value"))));
           if (child.attributes.contains(QStringLiteral("selected"))) {
             item->setSelected(true);
           }
@@ -206,7 +206,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     QComboBox *combo = new QComboBox;
     for (const auto &child : node.children) {
       if (child.tag.toLower() == QLatin1String("option")) {
-        QString value = variables.substitute(child.attributes.value(QStringLiteral("value")));
+        QString value = variables.evaluate(child.attributes.value(QStringLiteral("value")));
         combo->addItem(textFromNode(child, variables), value);
       }
     }
@@ -270,7 +270,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
 
   if (tag == QLatin1String("setvar")) {
     QString name = node.attributes.value(QStringLiteral("name"));
-    QString value = variables.substitute(node.attributes.value(QStringLiteral("value")));
+    QString value = variables.evaluate(node.attributes.value(QStringLiteral("value")));
     emit setVarRequested(name, value);
     return nullptr;
   }
@@ -293,7 +293,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
 
 GoSpec DocumentView::goFromNode(const WmlNode &node, const WmlVariables &variables) const {
   GoSpec go;
-  go.href = variables.substitute(node.attributes.value(QStringLiteral("href")));
+  go.href = variables.evaluateUri(node.attributes.value(QStringLiteral("href")));
   go.method = node.attributes.value(QStringLiteral("method"));
   if (go.method.isEmpty()) {
     go.method = QStringLiteral("get");
@@ -301,7 +301,7 @@ GoSpec DocumentView::goFromNode(const WmlNode &node, const WmlVariables &variabl
   for (const auto &child : node.children) {
     if (child.tag.toLower() == QLatin1String("postfield")) {
       QString name = child.attributes.value(QStringLiteral("name"));
-      QString value = variables.substitute(child.attributes.value(QStringLiteral("value")));
+      QString value = variables.evaluate(child.attributes.value(QStringLiteral("value")));
       if (!name.isEmpty()) {
         go.postFields.insert(name, value);
       }
