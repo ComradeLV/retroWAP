@@ -2,6 +2,9 @@
 
 #include "../core/navigator.h"
 #include "actionspanel.h"
+#include "bookmarkmanager.h"
+#include "bookmarksdialog.h"
+#include "bookmarkspanel.h"
 #include "debugpanel.h"
 #include "documentview.h"
 
@@ -32,6 +35,12 @@ private slots:
   void onSetVarRequested(const QString &name, const QString &value);
   void onLogMessage(const QString &message);
   void onResponseDetails(const QString &headers, const QString &body);
+  void onAddBookmark();
+  void onHomeClicked();
+  void onBookmarkActivated(int index);
+  void onBookmarkEditRequested(int index);
+  void onBookmarkRemoveRequested(int index);
+  void onBookmarksChanged();
 
 private:
   void updateHistoryButtons();
@@ -41,15 +50,21 @@ private:
   Navigator m_navigator;
   DocumentView *m_documentView;
   ActionsPanel *m_actionsPanel;
+  BookmarksPanel *m_bookmarksPanel;
   DebugPanel *m_debugPanel;
 
   QToolBar *m_toolbar;
   QAction *m_backAction;
   QAction *m_forwardAction;
   QAction *m_refreshAction;
+  QAction *m_homeAction;
+  QAction *m_bookmarkAction;
   QAction *m_goAction;
   QLineEdit *m_urlEdit;
   QLabel *m_statusLabel;
+
+  BookmarkManager m_bookmarkManager;
+  QString m_currentTitle;
 };
 
 } // namespace retroWap

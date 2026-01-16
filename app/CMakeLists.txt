@@ -5,6 +5,9 @@ add_executable(retroWAP
   actionspanel.cpp
   debugpanel.cpp
   linklabel.cpp
+  bookmarkmanager.cpp
+  bookmarksdialog.cpp
+  bookmarkspanel.cpp
 )
 
 target_include_directories(retroWAP PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

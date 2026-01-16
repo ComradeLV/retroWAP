@@ -17,6 +17,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   m_backAction = m_toolbar->addAction(style()->standardIcon(QStyle::SP_ArrowBack), QStringLiteral("Back"));
   m_forwardAction = m_toolbar->addAction(style()->standardIcon(QStyle::SP_ArrowForward), QStringLiteral("Forward"));
   m_refreshAction = m_toolbar->addAction(style()->standardIcon(QStyle::SP_BrowserReload), QStringLiteral("Refresh"));
+  m_homeAction = m_toolbar->addAction(style()->standardIcon(QStyle::SP_DirHomeIcon), QStringLiteral("Home"));
+  m_bookmarkAction = m_toolbar->addAction(style()->standardIcon(QStyle::SP_DialogSaveButton), QStringLiteral("Bookmark"));
 
   m_urlEdit = new QLineEdit(this);
   m_urlEdit->setPlaceholderText(QStringLiteral("Enter WML URL"));
@@ -34,6 +36,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   actionsDock->setWidget(m_actionsPanel);
   addDockWidget(Qt::RightDockWidgetArea, actionsDock);
 
+  m_bookmarksPanel = new BookmarksPanel(this);
+  QDockWidget *bookmarksDock = new QDockWidget(QStringLiteral("Bookmarks"), this);
+  bookmarksDock->setWidget(m_bookmarksPanel);
+  addDockWidget(Qt::RightDockWidgetArea, bookmarksDock);
+  splitDockWidget(actionsDock, bookmarksDock, Qt::Vertical);
+
   m_debugPanel = new DebugPanel(this);
   QDockWidget *debugDock = new QDockWidget(QStringLiteral("Debug"), this);
   debugDock->setWidget(m_debugPanel);
@@ -46,6 +54,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(m_refreshAction, &QAction::triggered, this, &MainWindow::onRefreshClicked);
   connect(m_backAction, &QAction::triggered, this, &MainWindow::onBackClicked);
   connect(m_forwardAction, &QAction::triggered, this, &MainWindow::onForwardClicked);
+  connect(m_homeAction, &QAction::triggered, this, &MainWindow::onHomeClicked);
+  connect(m_bookmarkAction, &QAction::triggered, this, &MainWindow::onAddBookmark);
   connect(m_urlEdit, &QLineEdit::returnPressed, this, &MainWindow::onGoClicked);
 
   connect(&m_navigator, &Navigator::deckReady, this, &MainWindow::onDeckReady);
@@ -59,7 +69,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(m_documentView, &DocumentView::linkActivated, this, &MainWindow::onLinkActivated);
   connect(m_documentView, &DocumentView::setVarRequested, this, &MainWindow::onSetVarRequested);
   connect(m_actionsPanel, &ActionsPanel::actionSelected, this, &MainWindow::onActionSelected);
+  connect(m_bookmarksPanel, &BookmarksPanel::bookmarkActivated, this, &MainWindow::onBookmarkActivated);
+  connect(m_bookmarksPanel, &BookmarksPanel::editRequested, this, &MainWindow::onBookmarkEditRequested);
+  connect(m_bookmarksPanel, &BookmarksPanel::removeRequested, this, &MainWindow::onBookmarkRemoveRequested);
+  connect(&m_bookmarkManager, &BookmarkManager::bookmarksChanged, this, &MainWindow::onBookmarksChanged);
 
+  onBookmarksChanged();
   updateHistoryButtons();
 }
 
@@ -93,6 +108,7 @@ void MainWindow::onDeckReady(const WmlDeck &deck, const QString &cardId) {
   const WmlCard &card = deck.cards.value(cardId);
   applySetVars(deck.templateNodes);
   applySetVars(card.nodes);
+  m_currentTitle = card.title;
   m_documentView->renderCard(deck, card, m_navigator.variables());
   m_actionsPanel->setActions(mergedActions(deck, card));
   m_debugPanel->setDeck(deck);
@@ -151,6 +167,73 @@ void MainWindow::onLogMessage(const QString &message) {
 
 void MainWindow::onResponseDetails(const QString &headers, const QString &body) {
   m_debugPanel->setResponseDetails(headers, body);
+}
+
+void MainWindow::onAddBookmark() {
+  QUrl currentUrl = QUrl::fromUserInput(m_urlEdit->text().trimmed());
+  if (!currentUrl.isValid() || currentUrl.isEmpty()) {
+    m_statusLabel->setText(QStringLiteral("No valid URL to bookmark."));
+    return;
+  }
+
+  BookmarksDialog dialog(this);
+  BookmarkEntry entry;
+  entry.url = currentUrl;
+  entry.name = m_currentTitle.isEmpty() ? currentUrl.toString() : m_currentTitle;
+  dialog.setEntry(entry);
+  if (dialog.exec() == QDialog::Accepted) {
+    BookmarkEntry result = dialog.entry();
+    if (result.name.isEmpty()) {
+      result.name = result.url.toString();
+    }
+    if (result.url.isValid() && !result.url.isEmpty()) {
+      m_bookmarkManager.addOrUpdate(result);
+    }
+  }
+}
+
+void MainWindow::onHomeClicked() {
+  QUrl homeUrl = m_bookmarkManager.homeUrl();
+  if (!homeUrl.isEmpty()) {
+    m_navigator.loadUrl(homeUrl);
+  } else {
+    m_statusLabel->setText(QStringLiteral("No Home page set."));
+  }
+}
+
+void MainWindow::onBookmarkActivated(int index) {
+  const QList<BookmarkEntry> entries = m_bookmarkManager.entries();
+  if (index < 0 || index >= entries.size()) {
+    return;
+  }
+  m_navigator.loadUrl(entries.at(index).url);
+}
+
+void MainWindow::onBookmarkEditRequested(int index) {
+  QList<BookmarkEntry> entries = m_bookmarkManager.entries();
+  if (index < 0 || index >= entries.size()) {
+    return;
+  }
+  BookmarksDialog dialog(this);
+  dialog.setEntry(entries.at(index));
+  if (dialog.exec() == QDialog::Accepted) {
+    BookmarkEntry result = dialog.entry();
+    if (result.name.isEmpty()) {
+      result.name = result.url.toString();
+    }
+    if (result.url.isValid() && !result.url.isEmpty()) {
+      m_bookmarkManager.addOrUpdate(result);
+    }
+  }
+}
+
+void MainWindow::onBookmarkRemoveRequested(int index) {
+  m_bookmarkManager.removeAt(index);
+}
+
+void MainWindow::onBookmarksChanged() {
+  const QIcon homeIcon = style()->standardIcon(QStyle::SP_DirHomeIcon);
+  m_bookmarksPanel->setBookmarks(m_bookmarkManager.entries(), homeIcon);
 }
 
 void MainWindow::updateHistoryButtons() {
