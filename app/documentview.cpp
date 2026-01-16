@@ -153,13 +153,13 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
       rowLayout->setContentsMargins(0, 0, 0, 0);
       rowLayout->setSpacing(6);
       rowLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
-      rowLayout->addStretch(1);
       rows->addWidget(rowWidget);
       return rowLayout;
     };
 
     QHBoxLayout *row = makeRow();
-    for (const auto &child : node.children) {
+    for (int i = 0; i < node.children.size(); ++i) {
+      const auto &child = node.children.at(i);
       bool lineBreak = false;
       QWidget *widget = createInlineWidget(child, variables, &lineBreak);
       if (lineBreak) {
@@ -167,7 +167,36 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
         continue;
       }
       if (widget) {
-        row->insertWidget(row->count() - 1, widget, 0, Qt::AlignTop);
+        bool isLabel = qobject_cast<QLabel *>(widget) != nullptr;
+        bool isControl = qobject_cast<QLineEdit *>(widget) || qobject_cast<QComboBox *>(widget)
+            || qobject_cast<QListWidget *>(widget) || qobject_cast<QTextEdit *>(widget);
+        if (isLabel && i + 1 < node.children.size()) {
+          bool nextBreak = false;
+          QWidget *nextWidget = createInlineWidget(node.children.at(i + 1), variables, &nextBreak);
+          bool nextIsControl = qobject_cast<QLineEdit *>(nextWidget) || qobject_cast<QComboBox *>(nextWidget)
+              || qobject_cast<QListWidget *>(nextWidget) || qobject_cast<QTextEdit *>(nextWidget);
+          if (nextWidget && nextIsControl && !nextBreak) {
+            QWidget *rowWidget = new QWidget;
+            QGridLayout *grid = new QGridLayout(rowWidget);
+            grid->setContentsMargins(0, 0, 0, 0);
+            grid->setHorizontalSpacing(8);
+            grid->setVerticalSpacing(4);
+            grid->addWidget(widget, 0, 0, Qt::AlignLeft | Qt::AlignTop);
+            grid->addWidget(nextWidget, 0, 1, Qt::AlignLeft | Qt::AlignTop);
+            grid->setColumnStretch(1, 1);
+            rows->addWidget(rowWidget);
+            ++i;
+            row = makeRow();
+            continue;
+          } else if (nextWidget) {
+            nextWidget->deleteLater();
+          }
+        }
+        if (isControl) {
+          row->addWidget(widget, 1, Qt::AlignTop);
+        } else {
+          row->addWidget(widget, 0, Qt::AlignTop);
+        }
       }
     }
 
@@ -271,6 +300,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     text->setFixedHeight(100);
     text->setFrameStyle(QFrame::StyledPanel | QFrame::Sunken);
     text->setAutoFillBackground(true);
+    text->setStyleSheet(QStringLiteral("QTextEdit { background-color: palette(Base); border: 1px solid palette(Midlight); }"));
     addFormWidget(name, text, false);
     return text;
   }
