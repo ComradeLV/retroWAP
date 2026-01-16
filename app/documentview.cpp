@@ -192,6 +192,9 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
             nextWidget->deleteLater();
           }
         }
+        if (auto labelWidget = qobject_cast<QLabel *>(widget)) {
+          labelWidget->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
+        }
         if (isControl) {
           row->addWidget(widget, 1, Qt::AlignTop);
         } else {
@@ -300,7 +303,7 @@ QWidget *DocumentView::createBlock(const WmlNode &node, const WmlVariables &vari
     text->setFixedHeight(100);
     text->setFrameStyle(QFrame::StyledPanel | QFrame::Sunken);
     text->setAutoFillBackground(true);
-    text->setStyleSheet(QStringLiteral("QTextEdit { background-color: palette(Base); border: 1px solid palette(Midlight); }"));
+    text->setStyleSheet(QStringLiteral("QTextEdit { background-color: palette(Base); border: 1px solid palette(Shadow); padding: 2px; }"));
     addFormWidget(name, text, false);
     return text;
   }
@@ -401,6 +404,7 @@ QWidget *DocumentView::createInlineWidget(const WmlNode &node, const WmlVariable
     }
     QLabel *label = new QLabel(text);
     label->setWordWrap(true);
+    label->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
     return label;
   }
 

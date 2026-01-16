@@ -7,6 +7,7 @@ LinkLabel::LinkLabel(const QString &text, QWidget *parent) : QLabel(text, parent
   setTextFormat(Qt::RichText);
   setTextInteractionFlags(Qt::TextBrowserInteraction);
   setStyleSheet(QStringLiteral("color: palette(Link);"));
+  setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
 }
 
 void LinkLabel::mouseReleaseEvent(QMouseEvent *event) {
