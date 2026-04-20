@@ -1,0 +1,7 @@
+<RCC>
+  <qresource prefix="/icons">
+    <file>assets/retroWAP.ico</file>
+    <file>assets/arrow-down-light.xpm</file>
+    <file>assets/arrow-down-dark.xpm</file>
+  </qresource>
+</RCC>

@@ -1,0 +1,40 @@
+{
+  "name": "Default (Dark)",
+  "vars": {
+    "bg": "#1b1b1b",
+    "fg": "#e6e6e6",
+    "muted": "#c0c0c0",
+    "input_bg": "#2b2b2b",
+    "input_fg": "#f0f0f0",
+    "border": "#5a5a5a",
+    "focus": "#6aa9ff",
+    "selection": "#355a8a",
+    "link": "#6aa9ff",
+    "link_hover": "#9bc1ff",
+    "scroll_track": "#262626",
+    "scroll_thumb": "#555555",
+    "combo_drop": "#3a3a3a",
+    "arrow": "arrow-down-light.xpm"
+  },
+  "qss": [
+    "QWidget { background: ${bg}; color: ${fg}; selection-background-color: ${selection}; selection-color: ${fg}; }",
+    "QLabel { background: transparent; color: ${fg}; }",
+    "QLabel::link { color: ${link}; }",
+    "QLabel::link:hover { color: ${link_hover}; }",
+    "LinkLabel { color: ${link}; }",
+    "LinkLabel:hover { color: ${link_hover}; }",
+    "QLineEdit, QTextEdit, QListWidget, QTreeWidget, QComboBox { background: ${input_bg}; color: ${input_fg}; border: 1px solid ${border}; border-radius: 0px; padding: 2px; }",
+    "QLineEdit:focus, QTextEdit:focus, QListWidget:focus, QTreeWidget:focus, QComboBox:focus { border: 1px solid ${focus}; }",
+    "QComboBox { padding-right: 22px; min-height: 22px; }",
+    "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: right center; border-left: 1px solid ${border}; width: 20px; background: ${combo_drop}; }",
+    "QComboBox::down-arrow { image: url(:/icons/assets/${arrow}); width: 9px; height: 5px; }",
+    "QAbstractItemView { background: ${input_bg}; color: ${input_fg}; border: 1px solid ${border}; border-radius: 0px; }",
+    "QAbstractItemView::item:selected { background: ${selection}; color: ${input_fg}; }",
+    "QScrollBar:vertical { background: ${scroll_track}; width: 14px; margin: 0px; }",
+    "QScrollBar::handle:vertical { background: ${scroll_thumb}; min-height: 20px; }",
+    "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }",
+    "QScrollBar:horizontal { background: ${scroll_track}; height: 14px; margin: 0px; }",
+    "QScrollBar::handle:horizontal { background: ${scroll_thumb}; min-width: 20px; }",
+    "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0px; }"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "name": "IE (Light)",
+  "vars": {
+    "bg": "#ffffff",
+    "fg": "#000000",
+    "input_bg": "#ffffff",
+    "input_fg": "#000000",
+    "border": "#7f7f7f",
+    "focus": "#1e5aa8",
+    "selection": "#2f69bf",
+    "selection_text": "#ffffff",
+    "link": "#0000ee",
+    "link_hover": "#551a8b",
+    "scroll_track": "#f2f2f2",
+    "scroll_thumb": "#c0c0c0",
+    "combo_drop": "#e5e5e5",
+    "arrow": "arrow-down-dark.xpm"
+  },
+  "qss": [
+    "QWidget { background: ${bg}; color: ${fg}; font-family: 'Times New Roman', Times, serif; selection-background-color: ${selection}; selection-color: ${selection_text}; }",
+    "QLabel { background: transparent; color: ${fg}; }",
+    "QLabel::link { color: ${link}; }",
+    "QLabel::link:hover { color: ${link_hover}; }",
+    "LinkLabel { color: ${link}; }",
+    "LinkLabel:hover { color: ${link_hover}; }",
+    "QLineEdit, QTextEdit, QListWidget, QTreeWidget, QComboBox { background: ${input_bg}; color: ${input_fg}; border: 1px solid ${border}; border-radius: 0px; padding: 2px; }",
+    "QLineEdit { selection-background-color: ${selection}; selection-color: ${selection_text}; }",
+    "QTextEdit { selection-background-color: ${selection}; selection-color: ${selection_text}; }",
+    "QLineEdit:focus, QTextEdit:focus, QListWidget:focus, QTreeWidget:focus, QComboBox:focus { border: 1px solid ${focus}; }",
+    "QComboBox { padding-right: 22px; min-height: 22px; }",
+    "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: right center; border-left: 1px solid ${border}; width: 20px; background: ${combo_drop}; }",
+    "QComboBox::down-arrow { image: url(:/icons/assets/${arrow}); width: 9px; height: 5px; }",
+    "QAbstractItemView { background: ${input_bg}; color: ${input_fg}; border: 1px solid ${border}; border-radius: 0px; }",
+    "QAbstractItemView::item:selected { background: ${selection}; color: ${selection_text}; }",
+    "QScrollBar:vertical { background: ${scroll_track}; width: 14px; margin: 0px; }",
+    "QScrollBar::handle:vertical { background: ${scroll_thumb}; min-height: 20px; }",
+    "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }",
+    "QScrollBar:horizontal { background: ${scroll_track}; height: 14px; margin: 0px; }",
+    "QScrollBar::handle:horizontal { background: ${scroll_thumb}; min-width: 20px; }",
+    "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0px; }"
+  ]
+}

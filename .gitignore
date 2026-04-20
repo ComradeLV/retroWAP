@@ -35,6 +35,22 @@ Makefile*
 # Qt unit tests
 target_wrapper.*
 
+# OS
+.DS_Store
+
+# IDEs
+.idea/
+.vscode/
+
+# CMake/Ninja build outputs
+/build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+build.ninja
+rules.ninja
+
 # QtCreator
 *.autosave
 
