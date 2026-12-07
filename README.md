@@ -1,4 +1,4 @@
-# retroWAP
+# retroWAP — WAP/WML Browser and Debugging Toolkit
 
 ## Project Overview
 retroWAP is a cross-platform (Linux/macOS/Windows) WAP/WML microbrowser built with Qt Widgets and a custom renderer (no QtWebEngine). It fetches WML decks over HTTP(S), parses WML 1.1–1.3 content, and renders cards with interactive form inputs and actions. The app includes dockable panels for actions and debugging so you can inspect decks, responses, and parser warnings from the first run.
